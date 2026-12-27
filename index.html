@@ -427,32 +427,27 @@ footer span {color:var(--gold)}
 <section class="rsvp" id="rsvp">
   <div class="inner">
     <div class="kicker">KINDLY REPLY</div>
-    <h2>هل سنراك هناك؟</h2>
+    <h2>هتيجي تفرح معانا؟</h2>
     <p class="lead">
-      يسعدنا تأكيد حضوركم حتى نستعد لاستقبالكم بأفضل شكل.
+      رد علينا عشان نعرف هنستناك ولا لأ ❤️
     </p>
 
     <form id="rsvpForm">
-      <label for="guestName">الاسم</label>
+      <label for="guestName">اسمك إيه؟</label>
       <input id="guestName" name="guestName"
-             placeholder="اكتب اسمك" required>
+             placeholder="اكتب اسمك هنا" required>
 
-      <label for="attendance">تأكيد الحضور</label>
+      <label for="attendance">هتحضر الفرح؟</label>
       <select id="attendance" required>
-        <option value="">اختر إجابتك</option>
-        <option value="yes">بكل سرور، سأحضر</option>
-        <option value="no">أعتذر، لن أتمكن من الحضور</option>
+        <option value="">اختار ردك</option>
+        <option value="yes">أيوه، هحضر إن شاء الله</option>
+        <option value="no">مش هقدر أحضر</option>
       </select>
 
-      <label for="guests">عدد الأفراد</label>
-      <select id="guests">
-        <option value="1">1</option>
-        <option value="2">2</option>
-        <option value="3">3</option>
-        <option value="4">4</option>
-      </select>
+      <label for="guests">كام فرد جاي معاك؟</label>
+      <input id="guests" type="number" min="1" max="20" step="1" value="1" required>
 
-      <button type="submit" id="sendBtn">إرسال التأكيد</button>
+      <button type="submit" id="sendBtn">تأكيد الرد</button>
 
       <p class="note" id="formNote">
         دعوة تجريبية لزياد وأميرة.
@@ -578,7 +573,7 @@ async function loadEvent() {
     data.groom_name + " & " + data.bride_name;
 
   document.getElementById("formNote").textContent =
-    "سيتم تسجيل تأكيدكم مباشرة.";
+    "ردك هيوصل لأصحاب الفرح على طول.";
 }
 
 loadEvent();
@@ -589,13 +584,13 @@ document.getElementById("rsvpForm").addEventListener(
     e.preventDefault();
 
     if (!currentEvent) {
-      alert("الدعوة لم تُفعّل لاستقبال الردود بعد.");
+      alert("الدعوة لسه مش جاهزة لاستقبال الردود.");
       return;
     }
 
     const button = document.getElementById("sendBtn");
     button.disabled = true;
-    button.textContent = "جارٍ إرسال التأكيد...";
+    button.textContent = "بنبعت ردك...";
 
     const {error} = await sb.from("rsvps").insert({
       event_id: currentEvent.id,
@@ -611,12 +606,12 @@ document.getElementById("rsvpForm").addEventListener(
 
     if (error) {
       document.getElementById("formNote").textContent =
-        "لم يتم تسجيل الرد: " + error.message;
+        "مقدرناش نسجل ردك: " + error.message;
       return;
     }
 
     document.getElementById("formNote").textContent =
-      "شكرًا لك ❤️ تم تسجيل تأكيدك بنجاح.";
+      "تمام، ردك اتسجل ❤️";
 
     this.reset();
   }
