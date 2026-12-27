@@ -14,14 +14,14 @@ table{width:100%;border-collapse:collapse}th,td{padding:14px 16px;text-align:rig
 @media(max-width:600px){.stats{gap:7px}.stat{padding:14px 5px}.stat strong{font-size:31px}.stat span{font-size:10px}th,td{padding:11px 9px;font-size:11px}.hide-mobile{display:none}}
 </style></head>
 <body><main>
-<header class="top"><div class="kicker">GUEST RESPONSES</div><h1 id="title">طلبات تأكيد الحضور</h1><div class="sub" id="subtitle">جاري تحميل الطلبات...</div></header>
+<header class="top"><div class="kicker">GUEST RESPONSES</div><h1 id="title">ردود الضيوف</h1><div class="sub" id="subtitle">بنحمّل الردود...</div></header>
 <section class="stats">
-<div class="stat"><strong id="total">—</strong><span>إجمالي الردود</span></div>
-<div class="stat"><strong id="yes">—</strong><span>تأكيدات الحضور</span></div>
-<div class="stat"><strong id="no">—</strong><span>اعتذارات</span></div>
+<div class="stat"><strong id="total">—</strong><span>كل الردود</span></div>
+<div class="stat"><strong id="yes">—</strong><span>هيحضروا</span></div>
+<div class="stat"><strong id="no">—</strong><span>مش هيحضروا</span></div>
 </section>
-<section class="panel"><div class="panel-head"><h2>قائمة الضيوف</h2><button class="refresh" id="refresh">تحديث الطلبات</button></div>
-<div style="overflow-x:auto"><table><thead><tr><th>الاسم</th><th>الرد</th><th>عدد الأفراد</th><th class="hide-mobile">وقت التسجيل</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">جاري تحميل البيانات...</td></tr></tbody></table></div></section>
+<section class="panel"><div class="panel-head"><h2>مين رد؟</h2><button class="refresh" id="refresh">تحديث</button></div>
+<div style="overflow-x:auto"><table><thead><tr><th>الاسم</th><th>الرد</th><th>عدد اللي جايين</th><th class="hide-mobile">وقت التسجيل</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">بنحمّل الردود...</td></tr></tbody></table></div></section>
 <div class="foot">يتم تحديث القائمة تلقائيًا كل 15 ثانية</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -32,11 +32,11 @@ const slug=new URLSearchParams(location.search).get("event")||"ziad-amira";
 const rows=document.getElementById("rows");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function showError(message){
- document.getElementById("subtitle").textContent="حصلت مشكلة أثناء تحميل الطلبات";
+ document.getElementById("subtitle").textContent="في مشكلة وإحنا بنحمّل الردود";
  rows.innerHTML='<tr><td colspan="4" class="error">'+safe(message)+'</td></tr>';
 }
 async function load(){
- document.getElementById("subtitle").textContent="جاري تحميل الطلبات...";
+ document.getElementById("subtitle").textContent="بنحمّل الردود...";
  if(!window.supabase?.createClient){showError("مكتبة الاتصال بقاعدة البيانات لم يتم تحميلها. حدّث الصفحة.");return;}
  const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  try{
@@ -46,15 +46,15 @@ async function load(){
    if(eventError) throw new Error("تعذر تحميل بيانات الدعوة: "+eventError.message);
    if(!event) throw new Error("لم يتم العثور على الدعوة المطلوبة.");
    document.getElementById("title").textContent="طلبات "+event.groom_name+" و"+event.bride_name;
-   document.getElementById("subtitle").textContent="كل ردود الضيوف على دعوة الزفاف";
+   document.getElementById("subtitle").textContent="الردود اللي وصلت على الدعوة";
    const {data,error}=await db.from("rsvps").select("guest_name,attending,guest_count,created_at").eq("event_id",event.id).order("created_at",{ascending:false});
    if(error) throw new Error("تعذر تحميل ردود الضيوف: "+error.message);
    const list=data||[], yes=list.filter(x=>x.attending===true), no=list.filter(x=>x.attending===false);
    document.getElementById("total").textContent=list.length;
    document.getElementById("yes").textContent=yes.length;
    document.getElementById("no").textContent=no.length;
-   if(!list.length){rows.innerHTML='<tr><td colspan="4" class="empty">لسه مفيش ردود. أول ما حد يأكد حضوره هتظهر هنا.</td></tr>';return;}
-   rows.innerHTML=list.map(x=>'<tr><td>'+safe(x.guest_name)+'</td><td><span class="status '+(x.attending===false?'no':'')+'">'+(x.attending===true?'يشرفني الحضور':'أعتذر عن الحضور')+'</span></td><td>'+safe(x.guest_count)+'</td><td class="hide-mobile">'+new Date(x.created_at).toLocaleString("ar-EG")+'</td></tr>').join("");
+   if(!list.length){rows.innerHTML='<tr><td colspan="4" class="empty">لسه محدش رد. أول ما حد يبعت رده هيظهر هنا.</td></tr>';return;}
+   rows.innerHTML=list.map(x=>'<tr><td>'+safe(x.guest_name)+'</td><td><span class="status '+(x.attending===false?'no':'')+'">'+(x.attending===true?'هيحضر':'مش هيحضر')+'</span></td><td>'+safe(x.guest_count)+'</td><td class="hide-mobile">'+new Date(x.created_at).toLocaleString("ar-EG")+'</td></tr>').join("");
   })();
   await Promise.race([work,timeout]);
  }catch(error){console.error("Dashboard load error:",error);showError(error.message||"خطأ غير معروف");}
