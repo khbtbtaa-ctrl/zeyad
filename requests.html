@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f3ed"><title>طلبات الحضور | SITEVO</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f7f3ed;--ink:#34312c;--muted:#81796e;--gold:#a58a5c;--line:#ded4c5;--white:#fffdfa}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Cairo,sans-serif;padding:28px 16px}
+main{max-width:960px;margin:auto}.top{text-align:center;padding:26px 12px 22px}.kicker{font-size:11px;letter-spacing:3px;color:var(--gold)}h1{font:400 clamp(34px,7vw,48px) Amiri,serif;margin:8px 0;color:#51483b}.sub{color:var(--muted);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 24px}.stat,.panel{background:var(--white);border:1px solid var(--line);padding:20px}.stat{text-align:center}.stat strong{display:block;font:400 38px Amiri,serif;color:var(--gold)}.stat span{font-size:12px;color:var(--muted)}
+.panel{padding:0;overflow:hidden}.panel-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.panel-head h2{font:400 25px Amiri,serif;margin:0}.refresh{border:1px solid var(--gold);background:var(--gold);color:white;font:500 13px Cairo;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse}th,td{padding:14px 16px;text-align:right;border-bottom:1px solid #eee8df;font-size:13px}th{color:var(--muted);font-weight:600;background:#fbf8f3}td{color:var(--ink)}tr:last-child td{border-bottom:0}.status{display:inline-block;padding:4px 10px;font-size:11px;background:#edf3e9;color:#55724c}.no{background:#f6ece8;color:#95604d}.empty{text-align:center;padding:36px;color:var(--muted)}.foot{text-align:center;color:#a69c8f;font-size:11px;padding:20px}.error{color:#a34e3c;text-align:center;padding:20px;font-size:13px}
+@media(max-width:600px){.stats{gap:7px}.stat{padding:14px 5px}.stat strong{font-size:31px}.stat span{font-size:10px}th,td{padding:11px 9px;font-size:11px}.hide-mobile{display:none}}
+</style></head>
+<body><main>
+<header class="top"><div class="kicker">GUEST RESPONSES</div><h1 id="title">طلبات تأكيد الحضور</h1><div class="sub" id="subtitle">جاري تحميل الطلبات...</div></header>
+<section class="stats">
+<div class="stat"><strong id="total">—</strong><span>إجمالي الردود</span></div>
+<div class="stat"><strong id="yes">—</strong><span>تأكيدات الحضور</span></div>
+<div class="stat"><strong id="no">—</strong><span>اعتذارات</span></div>
+</section>
+<section class="panel"><div class="panel-head"><h2>قائمة الضيوف</h2><button class="refresh" id="refresh">تحديث الطلبات</button></div>
+<div style="overflow-x:auto"><table><thead><tr><th>الاسم</th><th>الرد</th><th>عدد الأفراد</th><th class="hide-mobile">وقت التسجيل</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">جاري تحميل البيانات...</td></tr></tbody></table></div></section>
+<div class="foot">يتم تحديث القائمة تلقائيًا كل 15 ثانية</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://svnsoryfjwyhimioionl.supabase.co";
+const SUPABASE_KEY="sb_publishable_VJ4JggwABDcY6h__fSEv2g_xgQ57mQr";
+const slug=new URLSearchParams(location.search).get("event")||"ziad-amira";
+const rows=document.getElementById("rows");
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function showError(message){
+ document.getElementById("subtitle").textContent="حصلت مشكلة أثناء تحميل الطلبات";
+ rows.innerHTML='<tr><td colspan="4" class="error">'+safe(message)+'</td></tr>';
+}
+async function load(){
+ document.getElementById("subtitle").textContent="جاري تحميل الطلبات...";
+ if(!window.supabase?.createClient){showError("مكتبة الاتصال بقاعدة البيانات لم يتم تحميلها. حدّث الصفحة.");return;}
+ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ try{
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("الاتصال بقاعدة البيانات استغرق وقتًا طويلًا. جرّب تحديث الصفحة.")),12000));
+  const work=(async()=>{
+   const {data:event,error:eventError}=await db.from("events").select("id,groom_name,bride_name").eq("slug",slug).eq("is_published",true).single();
+   if(eventError) throw new Error("تعذر تحميل بيانات الدعوة: "+eventError.message);
+   if(!event) throw new Error("لم يتم العثور على الدعوة المطلوبة.");
+   document.getElementById("title").textContent="طلبات "+event.groom_name+" و"+event.bride_name;
+   document.getElementById("subtitle").textContent="كل ردود الضيوف على دعوة الزفاف";
+   const {data,error}=await db.from("rsvps").select("guest_name,attending,guest_count,created_at").eq("event_id",event.id).order("created_at",{ascending:false});
+   if(error) throw new Error("تعذر تحميل ردود الضيوف: "+error.message);
+   const list=data||[], yes=list.filter(x=>x.attending===true), no=list.filter(x=>x.attending===false);
+   document.getElementById("total").textContent=list.length;
+   document.getElementById("yes").textContent=yes.length;
+   document.getElementById("no").textContent=no.length;
+   if(!list.length){rows.innerHTML='<tr><td colspan="4" class="empty">لسه مفيش ردود. أول ما حد يأكد حضوره هتظهر هنا.</td></tr>';return;}
+   rows.innerHTML=list.map(x=>'<tr><td>'+safe(x.guest_name)+'</td><td><span class="status '+(x.attending===false?'no':'')+'">'+(x.attending===true?'يشرفني الحضور':'أعتذر عن الحضور')+'</span></td><td>'+safe(x.guest_count)+'</td><td class="hide-mobile">'+new Date(x.created_at).toLocaleString("ar-EG")+'</td></tr>').join("");
+  })();
+  await Promise.race([work,timeout]);
+ }catch(error){console.error("Dashboard load error:",error);showError(error.message||"خطأ غير معروف");}
+}
+document.getElementById("refresh").addEventListener("click",load);
+load();setInterval(load,15000);
+</script></body></html>
